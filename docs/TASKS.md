@@ -24,7 +24,7 @@ welcome page, resident and staff layouts, `RequestView` (shared JSON shape), `Re
 |---|---|
 | Salado | Dashboard `?page=dashboard`, Request Document `?page=request`, Track Requests `?page=track`, Notifications `?page=notifications`, Forgot / Reset Password |
 | Rafanan | Staff Requests `?role=staff&page=requests`, Reports `?role=staff&page=reports`, Notifications `?role=staff&page=notifications`, Announcements `?role=staff&page=announcements` |
-| Sanchez | Manage Requests `?page=manage`, Archive `?page=archive`, My Profile `?page=profile`, Activity log `?role=staff&page=activity` |
+| Sanchez | Edit / Cancel / Archive buttons in Track Requests `?page=track`, Archive `?page=archive`, My Profile `?page=profile`, Activity log `?role=staff&page=activity` |
 
 Endpoints under `/api/resident/**` need a resident token (or demo mode); `/api/staff/**` need a staff token
 (already enforced in `SecurityConfig`). Each member uses their own URL prefix so controllers never clash:
@@ -52,15 +52,17 @@ Frontend: `api/requests.js`, `pages/resident/RequestTab.jsx`
 ### S2. Track Request Status (UC-02)
 - `GET /api/resident/requests`: my requests, newest first (`findByResidentIdAndDeletedByResidentFalseOrderByCreatedAtDesc`).
 - `GET /api/resident/requests/{id}` (use `RequestLookupService`).
-- Frontend: `useMyRequests()` hook in `api/requests.js` that reloads every 15 seconds; `TrackTab.jsx`
-  with progress bar and rejection reason.
+- Frontend: `useMyRequests()` hook in `api/requests.js` that reloads right away on a live update (`api/live.js`);
+  `TrackTab.jsx` with progress bar and rejection reason (Sanchez's Edit / Cancel / Archive buttons are on the same cards).
 
 ### S3. Notifications and Dashboard (UC-02)
 - `PATCH /api/resident/requests/{id}/seen` and `PATCH /api/resident/requests/seen-all`: set `residentSeenStatus = status`.
 - `PATCH /api/resident/requests/{id}/clear-notification` (X) and `PATCH /api/resident/requests/clear-notifications` (Delete all):
   set `notifClearedStatus = status`; a newer status shows up again.
 - Frontend: `NotificationsTab.jsx` (unread = `status != residentSeenStatus`, X, Delete all), unread badge and pop-ups in
-  `ResidentPortal.jsx`, `DashboardTab.jsx` (greeting, counts, latest requests, announcements).
+  `ResidentPortal.jsx` (pop-ups close by themselves after 10 seconds; 3 or more show one summary),
+  `DashboardTab.jsx` (greeting, counts, latest requests). Opening Notifications marks the updates as read and
+  tags them "New". Notification times use `statusChangedAt` (when the status changed).
 
 ### S4. Forgot password by email (FR Objective 1, Transaction 1)
 Backend: `entity/PasswordResetToken.java`, `repository/PasswordResetTokenRepository.java`, `dto/PasswordResetDtos.java`,
@@ -86,6 +88,8 @@ Backend: `dto/StatusUpdateBody.java`, `service/StaffRequestService.java`, `contr
   - REJECTED needs a non-blank `reason` (save in `rejectionReason`).
   - Anything else -> `409 CONFLICT`. Log the action with `TransactionLogService`.
 - Frontend: `api/staff.js`, `pages/staff/RequestsTab.jsx` (stat cards, search, filter, detail modal with ID image).
+  The modal updates live: if the resident edits the request a yellow notice appears; if they cancel, a red notice
+  appears and the action buttons are hidden.
 
 ### R2. Release Document (UC-06)
 - `PATCH /api/staff/requests/{id}/status` with `RELEASED`, allowed only from READY_FOR_PICKUP.
@@ -100,8 +104,9 @@ Backend: `dto/AnnouncementBody.java`, `service/AnnouncementService.java`, `contr
 - `GET /api/announcements/active` (public): active and not expired.
 - `GET /api/staff/announcements`, `POST /api/staff/announcements` `{ title, message, level, durationHours? }`,
   `PATCH /api/staff/announcements/{id}/deactivate`, `DELETE /api/staff/announcements/{id}`.
-- Frontend: `pages/staff/AnnouncementsTab.jsx`, `components/Announcements.jsx` (banner),
-  and place the banner where the two `TODO (Rafanan)` comments are (Welcome.jsx, ResidentPortal.jsx).
+- Frontend: `pages/staff/AnnouncementsTab.jsx` ("Send to all residents"), `components/Announcements.jsx`
+  (banners on the welcome page and at the top of every resident page; Urgent ones also open a pop-up).
+  Residents see a new announcement right away (live update).
 
 ### R5. Staff notifications and CSV report
 Backend: `service/StaffNotificationService.java`, `controller/StaffNotificationController.java`
@@ -116,20 +121,22 @@ Backend: `service/StaffNotificationService.java`, `controller/StaffNotificationC
 ## Sean Anthony P. Sanchez: Objective 3, Request Management Module
 Branch: `feature/sanchez-request-management`
 
-### N1 + N2. Manage Requests page: Modify (UC-04) and Cancel (UC-03) pending requests
+### N1 + N2. Modify (UC-04) and Cancel (UC-03) pending requests (buttons in Track Requests)
 Backend: `dto/EditRequestBody.java`, `service/RequestManagementService.java`, `controller/RequestManagementController.java`
 - `GET /api/resident/manage/requests?view=pending|archived`: your own list endpoint (do not use Salado's).
 - `PUT /api/resident/manage/requests/{id}` body `{ documentType, purpose, validIdImage? }`.
   - Only the owner, only while `PENDING`, else `409 CONFLICT` "Only pending requests can be edited."
   - Set `seenByStaff = false`; log `UPDATED`.
 - `POST /api/resident/manage/requests/{id}/cancel`: only while `PENDING`; status `CANCELLED`; log `CANCELLED`.
-- Frontend: `pages/resident/ManageRequestsTab.jsx` (list + Edit modal + Cancel confirmation), `api/requestManagement.js`.
+- Frontend: Edit modal and Cancel confirmation on each Pending card in `pages/resident/TrackTab.jsx`,
+  `api/requestManagement.js`. (The separate Manage Requests page was merged into Track Requests, like the Firebase version.)
 
 ### N3. Archive or Delete Completed Request (UC-07)
 - `PATCH /api/resident/manage/requests/{id}/archive` and `/unarchive`: only when status is final (Released, Rejected, Cancelled).
 - `DELETE /api/resident/manage/requests/{id}`: soft delete (`deletedByResident = true`), only when final.
 - `DELETE /api/resident/manage/requests/archived`: "Delete all" in the archive (same soft delete).
-- Frontend: `pages/resident/ArchiveTab.jsx`.
+- Frontend: Archive button on finished cards in `TrackTab.jsx`; `pages/resident/ArchiveTab.jsx` lists archived
+  requests with Restore, Delete and Delete all.
 
 ### N4. Profile and password
 - `PUT /api/resident/profile` `{ fullName, address, contactNumber, validIdImage? }`.
@@ -141,6 +148,11 @@ Backend: `dto/EditRequestBody.java`, `service/RequestManagementService.java`, `c
 - Frontend: `pages/staff/ActivityTab.jsx`.
 
 ---
+
+## Shared: live updates (Server-Sent Events)
+Backend: `service/LiveUpdateService.java`, `controller/LiveUpdateController.java` (`GET /api/live`, open to everyone,
+no personal data). `TransactionLogService.log(...)` sends `requests` after every logged change;
+`AnnouncementService` sends `announcements`. Frontend: `api/live.js` (`onLive(topic, reload)`).
 
 ## Order of work
 

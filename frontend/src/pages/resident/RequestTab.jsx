@@ -8,10 +8,11 @@ import { DOCUMENT_TYPES } from '../../utils/constants';
 import { compressImage } from '../../utils/image';
 import { submitRequest } from '../../api/requests';
 
-export default function RequestTab({ showToast, goTo }) {
+export default function RequestTab({ profile, showToast, goTo }) {
   const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0]);
   const [purpose, setPurpose] = useState('');
   const [idImage, setIdImage] = useState('');          // empty = use the ID saved at registration
+  const registeredId = profile?.validIdImage || '';    // the ID the resident uploaded when registering
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState(null);
 
@@ -79,14 +80,22 @@ export default function RequestTab({ showToast, goTo }) {
                 placeholder="e.g. Employment, bank requirement" className={`${inputCls} resize-none`} />
             </div>
             <div>
-              <label className={labelCls}>Valid ID (optional)</label>
+              <label className={labelCls}>Valid ID</label>
+              {/* Shows the ID from registration by default. "Replace" uses a different ID for this request only;
+                  "Remove" goes back to the registered ID. The backend also falls back to the registered ID. */}
               <UploadBox
-                value={idImage}
+                value={idImage || registeredId}
                 onChange={handleImage}
                 onClear={idImage ? () => setIdImage('') : null}
-                label="Upload a different valid ID"
+                label="Upload a valid ID"
               />
-              {!idImage && <p className="text-xs text-slate-400 mt-1.5">If you skip this, the ID from your registration is used.</p>}
+              <p className="text-xs text-slate-400 mt-1.5">
+                {idImage
+                  ? 'This ID will be used for this request only. Click Remove to use your registered ID instead.'
+                  : registeredId
+                    ? 'This is the ID from your registration. It will be sent with this request. Click Replace to use a different one.'
+                    : 'Please upload a photo of your valid ID.'}
+              </p>
             </div>
             <button type="submit" disabled={submitting} className={`${btnPrimary} w-full py-3`}>
               {submitting ? 'Submitting...' : 'Submit request'}

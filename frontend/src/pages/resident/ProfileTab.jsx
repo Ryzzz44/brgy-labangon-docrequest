@@ -22,6 +22,7 @@ export default function ProfileTab({ showToast, onProfileChange }) {
 
   // One handler for every box: the input's name says which field to change.
 const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+const handlePasswordChange = (e) => setPasswords({ ...passwords, [e.target.name]: e.target.value });
 
   const handleImage = async (e) => {
     const file = e.target.files?.[0];
@@ -104,12 +105,12 @@ const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value }
 
       <form onSubmit={savePassword} className={`${cardCls} p-6 md:p-8 space-y-4`}>
         <h2 className="text-sm font-semibold text-slate-900">Change password</h2>
-        <input type="password" placeholder="Current password" value={passwords.current} required autoComplete="current-password"
-          onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} className={inputCls} />
-        <input type="password" placeholder="New password (at least 8 characters)" value={passwords.next} required minLength={8}
-          autoComplete="new-password" onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} className={inputCls} />
-        <input type="password" placeholder="Repeat the new password" value={passwords.confirm} required minLength={8}
-          autoComplete="new-password" onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })} className={inputCls} />
+        <input type="password" name="current" placeholder="Current password" value={passwords.current} required autoComplete="current-password"
+          onChange={handlePasswordChange} className={inputCls} />
+        <input type="password" name="next" placeholder="New password (at least 8 characters)" value={passwords.next} required minLength={8}
+          autoComplete="new-password" onChange={handlePasswordChange} className={inputCls} />
+        <input type="password" name="confirm" placeholder="Repeat the new password" value={passwords.confirm} required minLength={8}
+          autoComplete="new-password" onChange={handlePasswordChange} className={inputCls} />
         <button type="submit" className={`${btnSecondary} w-full`}>Update password</button>
       </form>
     </div>

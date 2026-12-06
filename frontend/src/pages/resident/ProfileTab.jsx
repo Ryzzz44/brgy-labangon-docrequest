@@ -20,7 +20,8 @@ export default function ProfileTab({ showToast, onProfileChange }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  // One handler for every box: the input's name says which field to change.
+const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleImage = async (e) => {
     const file = e.target.files?.[0];
@@ -80,15 +81,15 @@ export default function ProfileTab({ showToast, onProfileChange }) {
         </div>
         <div>
           <label className={labelCls}>Full name</label>
-          <input value={form.fullName} onChange={set('fullName')} required maxLength={120} className={inputCls} />
+          <input name="fullName" value={form.fullName} onChange={handleChange} required maxLength={120} className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Complete address</label>
-          <input value={form.address} onChange={set('address')} required maxLength={255} className={inputCls} />
+          <input name="address" value={form.address} onChange={handleChange} required maxLength={255} className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Contact number</label>
-          <input value={form.contactNumber} onChange={set('contactNumber')} required pattern="09[0-9]{9}"
+          <input name="contactNumber" value={form.contactNumber} onChange={handleChange} required pattern="09[0-9]{9}"
             title="11 digits starting with 09" className={inputCls} />
         </div>
         <div>

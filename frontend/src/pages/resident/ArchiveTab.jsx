@@ -102,7 +102,7 @@ export default function ArchiveTab({ showToast }) {
             <button
               onClick={() => {
                 setConfirmDeleteAll(false);
-                act(deleteAllArchived, 'Archive cleared.');
+                act(deleteAllArchived, 'Archive cleared.', () => setArchived([]));
               }}
               className={`${btnPrimary} flex-1 !bg-rose-600 hover:!bg-rose-700`}
             >

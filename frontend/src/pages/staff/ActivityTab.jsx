@@ -17,25 +17,27 @@ const ACTION_COLORS = {
 
 export default function ActivityTab({ showToast }) {
   const [rows, setRows] = useState([]);
-  const [search, setSearch] = useState('');
-  const [role, setRole] = useState('All');
+  // One object holds both filters, and one handler changes either of them.
+  const [filters, setFilters] = useState({ search: '', role: 'All' });
 
   useEffect(() => {
     getHistory().then(setRows).catch((err) => showToast(err.message, 'error'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const term = search.trim().toLowerCase();
-  const shown = rows.filter((h) =>
-    (role === 'All' || h.actorRole === role) &&
-    (!term || h.referenceNumber.toLowerCase().includes(term) || h.actorName.toLowerCase().includes(term)));
+  const handleFilterChange = (e) => setFilters({ ...filters, [e.target.name]: e.target.value });
 
+  // Not stored in state: worked out from rows and filters on every render, so it never goes out of date.
+  const term = filters.search.trim().toLowerCase();
+  const shown = rows.filter((h) =>
+    (filters.role === 'All' || h.actorRole === filters.role) &&
+    (!term || h.referenceNumber.toLowerCase().includes(term) || h.actorName.toLowerCase().includes(term)));
   return (
     <div className={`${cardCls} p-6 space-y-4`}>
       <div className="flex flex-col sm:flex-row gap-3">
-        <input value={search} onChange={(e) => setSearch(e.target.value)}
+        <input name="search" value={filters.search} onChange={handleFilterChange}
           placeholder="Search reference number or name" className={`${inputCls} flex-1`} />
-        <select value={role} onChange={(e) => setRole(e.target.value)} className={`${inputCls} sm:w-44`}>
+        <select name="role" value={filters.role} onChange={handleFilterChange} className={`${inputCls} sm:w-44`}>
           <option>All</option>
           <option>Resident</option>
           <option>Staff</option>

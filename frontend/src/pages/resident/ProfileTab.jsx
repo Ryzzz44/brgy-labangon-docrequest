@@ -21,8 +21,8 @@ export default function ProfileTab({ showToast, onProfileChange }) {
   }, []);
 
   // One handler for every box: the input's name says which field to change.
-const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-const handlePasswordChange = (e) => setPasswords({ ...passwords, [e.target.name]: e.target.value });
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handlePasswordChange = (e) => setPasswords({ ...passwords, [e.target.name]: e.target.value });
 
   const handleImage = async (e) => {
     const file = e.target.files?.[0];
@@ -39,8 +39,9 @@ const handlePasswordChange = (e) => setPasswords({ ...passwords, [e.target.name]
     e.preventDefault();
     setSaving(true);
     try {
+      // Remove spaces at both ends before saving.
       const updated = await updateProfile({
-        fullName: form.fullName, address: form.address, contactNumber: form.contactNumber, validIdImage: newIdImage,
+        fullName: form.fullName.trim(), address: form.address.trim(), contactNumber: form.contactNumber.trim(), validIdImage: newIdImage,
       });
       setForm({ ...form, validIdImage: updated.validIdImage });
       setNewIdImage('');

@@ -39,12 +39,15 @@ export default function ArchiveTab({ showToast }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Runs an action, shows a message, and reloads the list.
-  const act = async (fn, okMessage) => {
+  // Gives back a new array without that request (filter never changes the old array).
+  const removeFromList = (id) => setArchived((current) => current.filter((r) => r.id !== id));
+
+  // Runs an action and shows a message. Then it runs onDone to update the list.
+  const act = async (fn, okMessage, onDone = load) => {
     try {
       await fn();
       showToast(okMessage);
-      load();
+      onDone();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -79,7 +82,7 @@ export default function ArchiveTab({ showToast }) {
           <ul className="divide-y divide-slate-100">
             {archived.map((r) => (
               <RequestRow key={r.id} r={r}>
-                <button onClick={() => act(() => unarchiveRequest(r.id), 'Restored to Track Requests.')} className={`${btnSecondary} ${small}`}>Restore</button>
+                <button onClick={() => act(() => unarchiveRequest(r.id), 'Restored to Track Requests.', () => removeFromList(r.id))} className={`${btnSecondary} ${small}`}>Restore</button>
                 <button onClick={() => setDeleting(r)} className={`${btnDanger} ${small}`}>
                   <IconTrash className="w-4 h-4" /> Delete
                 </button>
@@ -99,7 +102,7 @@ export default function ArchiveTab({ showToast }) {
             <button
               onClick={() => {
                 setConfirmDeleteAll(false);
-                act(deleteAllArchived, 'Archive cleared.');
+                act(deleteAllArchived, 'Archive cleared.', () => setArchived([]));
               }}
               className={`${btnPrimary} flex-1 !bg-rose-600 hover:!bg-rose-700`}
             >
@@ -115,7 +118,11 @@ export default function ArchiveTab({ showToast }) {
           <div className="flex gap-2 pt-5">
             <button onClick={() => setDeleting(null)} className={btnSecondary}>Keep it</button>
             <button
-              onClick={() => { const r = deleting; setDeleting(null); act(() => deleteRequest(r.id), 'Request deleted.'); }}
+              onClick={() => {
+                const r = deleting;
+                setDeleting(null);
+                act(() => deleteRequest(r.id), 'Request deleted.', () => removeFromList(r.id));
+              }}
               className={`${btnPrimary} flex-1 !bg-rose-600 hover:!bg-rose-700`}
             >
               Delete

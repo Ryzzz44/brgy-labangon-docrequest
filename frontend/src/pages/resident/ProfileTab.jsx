@@ -20,7 +20,9 @@ export default function ProfileTab({ showToast, onProfileChange }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  // One handler for every box: the input's name says which field to change.
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handlePasswordChange = (e) => setPasswords({ ...passwords, [e.target.name]: e.target.value });
 
   const handleImage = async (e) => {
     const file = e.target.files?.[0];
@@ -37,8 +39,9 @@ export default function ProfileTab({ showToast, onProfileChange }) {
     e.preventDefault();
     setSaving(true);
     try {
+      // Remove spaces at both ends before saving.
       const updated = await updateProfile({
-        fullName: form.fullName, address: form.address, contactNumber: form.contactNumber, validIdImage: newIdImage,
+        fullName: form.fullName.trim(), address: form.address.trim(), contactNumber: form.contactNumber.trim(), validIdImage: newIdImage,
       });
       setForm({ ...form, validIdImage: updated.validIdImage });
       setNewIdImage('');
@@ -80,15 +83,15 @@ export default function ProfileTab({ showToast, onProfileChange }) {
         </div>
         <div>
           <label className={labelCls}>Full name</label>
-          <input value={form.fullName} onChange={set('fullName')} required maxLength={120} className={inputCls} />
+          <input name="fullName" value={form.fullName} onChange={handleChange} required maxLength={120} className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Complete address</label>
-          <input value={form.address} onChange={set('address')} required maxLength={255} className={inputCls} />
+          <input name="address" value={form.address} onChange={handleChange} required maxLength={255} className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Contact number</label>
-          <input value={form.contactNumber} onChange={set('contactNumber')} required pattern="09[0-9]{9}"
+          <input name="contactNumber" value={form.contactNumber} onChange={handleChange} required pattern="09[0-9]{9}"
             title="11 digits starting with 09" className={inputCls} />
         </div>
         <div>
@@ -103,12 +106,12 @@ export default function ProfileTab({ showToast, onProfileChange }) {
 
       <form onSubmit={savePassword} className={`${cardCls} p-6 md:p-8 space-y-4`}>
         <h2 className="text-sm font-semibold text-slate-900">Change password</h2>
-        <input type="password" placeholder="Current password" value={passwords.current} required autoComplete="current-password"
-          onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} className={inputCls} />
-        <input type="password" placeholder="New password (at least 8 characters)" value={passwords.next} required minLength={8}
-          autoComplete="new-password" onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} className={inputCls} />
-        <input type="password" placeholder="Repeat the new password" value={passwords.confirm} required minLength={8}
-          autoComplete="new-password" onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })} className={inputCls} />
+        <input type="password" name="current" placeholder="Current password" value={passwords.current} required autoComplete="current-password"
+          onChange={handlePasswordChange} className={inputCls} />
+        <input type="password" name="next" placeholder="New password (at least 8 characters)" value={passwords.next} required minLength={8}
+          autoComplete="new-password" onChange={handlePasswordChange} className={inputCls} />
+        <input type="password" name="confirm" placeholder="Repeat the new password" value={passwords.confirm} required minLength={8}
+          autoComplete="new-password" onChange={handlePasswordChange} className={inputCls} />
         <button type="submit" className={`${btnSecondary} w-full`}>Update password</button>
       </form>
     </div>
